@@ -1,0 +1,78 @@
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes scroll-dot {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+@keyframes scoop-pulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(-4deg);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 4.8s ease-in-out infinite;
+}
+
+.animate-scroll-dot {
+  animation: scroll-dot 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-scoop-pulse {
+  animation: scoop-pulse 2.2s ease-in-out infinite;
+}
+
+.studio-hero-backdrop {
+  background: radial-gradient(
+    circle at 50% 45%,
+    #f6dad4 0%,
+    #e9bdb4 48%,
+    #dfb0a5 100%
+  );
+}
+
+.studio-melting-backdrop {
+  background: radial-gradient(
+    circle at 62% 38%,
+    #f4e4cd 0%,
+    #eed0ca 44%,
+    #dab1af 100%
+  );
+}
+
+.canvas-edge-vignette {
+  mask-image: radial-gradient(ellipse 88% 88% at 50% 50%, #000 72%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 88% 88% at 50% 50%, #000 72%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gentle-float,
+  .animate-scroll-dot,
+  .animate-scoop-pulse {
+    animation: none !important;
+  }
+}
