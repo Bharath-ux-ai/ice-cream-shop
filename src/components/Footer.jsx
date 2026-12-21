@@ -4,8 +4,6 @@ import { shopConfig } from '../data/shopConfig.js'
 
 const nav = [
   { label: 'Home', href: '/' },
-  { label: 'The Swirl', href: '/the-swirl' },
-  { label: 'Mobile App UI', href: '/mobile' },
   { label: 'Our Story', href: '/#story' },
   { label: 'Scoop Menu', href: '/#flavours' },
   { label: 'Events & Catering', href: '/#catering' },

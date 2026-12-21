@@ -5,7 +5,7 @@ import Button from '../components/Button.jsx'
 import ScoopStack from '../components/ScoopStack.jsx'
 import { preloadScoopVideo } from '../components/ScoopVideo.jsx'
 import { flavours, flavourCategories } from '../data/flavours.js'
-import { STAGE_CONFIG } from '../data/scoopBuilderConfig.js'
+import { STAGE_CONFIG, TOPPING_ASSETS, BASE_LAYOUT } from '../data/scoopBuilderConfig.js'
 import { shopConfig } from '../data/shopConfig.js'
 import { useCart } from '../context/CartContext.jsx'
 import {
@@ -16,51 +16,12 @@ import {
 } from '../animations/scrollAnimations.js'
 
 function FlavourCard({ flavour }) {
-  const cardRef = useRef(null)
-  const canTiltRef = useRef(false)
   const [formatId, setFormatId] = useState('cup')
   const [justAdded, setJustAdded] = useState(false)
   const { addItem } = useCart()
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
-    const update = () => {
-      canTiltRef.current =
-        window.matchMedia('(hover: hover) and (pointer: fine)').matches && !prefersReducedMotion()
-    }
-    update()
-    const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
-    mq.addEventListener('change', update)
-    return () => mq.removeEventListener('change', update)
-  }, [])
-
   const selectedFormat = shopConfig.formats.find((f) => f.id === formatId) || shopConfig.formats[0]
   const unitPrice = flavour.price + selectedFormat.priceDelta
-
-  const handlePointerEnter = () => {
-    const card = cardRef.current
-    if (!card || !canTiltRef.current) return
-    card.style.transition = 'box-shadow 300ms ease-out'
-  }
-
-  const handlePointerMove = (e) => {
-    const card = cardRef.current
-    if (!card || !canTiltRef.current) return
-    const rect = card.getBoundingClientRect()
-    const px = (e.clientX - rect.left) / rect.width - 0.5
-    const py = (e.clientY - rect.top) / rect.height - 0.5
-    const rotateY = px * 5.5
-    const rotateX = -py * 5.5
-    card.style.transform = `perspective(950px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`
-  }
-
-  const handlePointerLeave = () => {
-    const card = cardRef.current
-    if (!card) return
-    card.style.transition =
-      'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease-out'
-    card.style.transform = 'perspective(950px) rotateX(0deg) rotateY(0deg) translateY(0px)'
-  }
 
   const handleAdd = () => {
     addItem({
@@ -75,28 +36,22 @@ function FlavourCard({ flavour }) {
   }
 
   return (
-    <article
-      ref={cardRef}
-      onPointerEnter={handlePointerEnter}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-cocoa/10 bg-milk shadow-[0_14px_34px_-26px_rgba(73,52,47,0.35)] will-change-transform hover:shadow-[0_28px_50px_-24px_rgba(73,52,47,0.38)]"
-    >
+    <article className="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-cocoa/10 bg-milk shadow-[0_14px_34px_-26px_rgba(59,35,30,0.35)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-24px_rgba(242,85,126,0.35)]">
       <div className={`relative aspect-square overflow-hidden ${flavour.tint}`}>
         <img
           src={flavour.image}
           alt={flavour.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+          className="h-full w-full object-cover saturate-[1.08] contrast-[1.03] transition-transform duration-700 ease-out group-hover:scale-[1.06]"
           onError={(e) => {
             e.currentTarget.src = flavour.fallbackImage
           }}
         />
-        <span className="absolute left-4 top-4 rounded-full bg-milk/85 px-3 py-1 text-[11px] font-bold tracking-[0.18em] text-cocoa">
+        <span className="absolute left-4 top-4 rounded-full bg-milk/95 px-3 py-1 text-[11px] font-bold tracking-[0.18em] text-cocoa shadow-sm">
           {flavour.number}
         </span>
         {flavour.tags[0] && (
-          <span className="absolute right-4 top-4 rounded-full bg-cocoa/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-milk">
+          <span className="absolute right-4 top-4 rounded-full bg-berry px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-sm">
             {flavour.tags[0]}
           </span>
         )}
@@ -133,7 +88,7 @@ function FlavourCard({ flavour }) {
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                   active
                     ? 'bg-cocoa text-milk'
-                    : 'border border-cocoa/15 bg-vanilla/60 text-cocoa/80 hover:bg-vanilla'
+                    : 'border border-cocoa/15 bg-vanilla/75 text-cocoa/85 hover:bg-vanilla'
                 }`}
               >
                 {f.id === 'cup' ? 'Cup' : f.id === 'cone' ? 'Waffle Cone' : '500ml Tub'}
@@ -149,8 +104,8 @@ function FlavourCard({ flavour }) {
             onClick={handleAdd}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-all ${
               justAdded
-                ? 'bg-pistachio text-cocoa'
-                : 'bg-strawberry text-cocoa hover:bg-[#f2b3be]'
+                ? 'bg-pistachio text-cocoa shadow-sm'
+                : 'bg-gradient-to-b from-[#FF8FA8] to-[#F2557E] text-white shadow-[0_8px_18px_-8px_rgba(242,85,126,0.65)] hover:brightness-105'
             }`}
           >
             {justAdded ? (
@@ -293,16 +248,16 @@ function CustomScoopBuilder() {
   return (
     <div
       id="customizer"
-      className="mt-20 overflow-hidden rounded-[2.5rem] border border-cocoa/10 bg-vanilla/75 p-6 sm:p-10 lg:p-12"
+      className="mt-20 overflow-hidden rounded-[2.5rem] border border-berry/20 bg-gradient-to-br from-[#FFF2DA] via-[#FFF9F2] to-[#FFE4EC] p-6 shadow-[0_28px_60px_-34px_rgba(242,85,126,0.3)] sm:p-10 lg:p-12"
     >
       <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
         {/* LEFT: Live Video Scoop Stack Preview Card */}
-        <div className="flex flex-col items-center justify-center rounded-[2rem] bg-milk p-5 text-center shadow-[0_24px_44px_-32px_rgba(73,52,47,0.3)] sm:p-6">
+        <div className="flex flex-col items-center justify-center rounded-[2rem] border border-white bg-milk p-5 text-center shadow-[0_24px_44px_-28px_rgba(242,85,126,0.28)] sm:p-6">
           <div className="mb-3 flex w-full items-center justify-between gap-2 px-1">
-            <span className="eyebrow-pill">
-              <Sparkles size={13} /> Live Scoop Preview
+            <span className="eyebrow-pill !border-berry/20 !bg-strawberry/35 !text-cocoa">
+              <Sparkles size={13} className="text-berry" /> Live Scoop Preview
             </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-cocoa/55 tabular-nums">
+            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-cocoa/65 tabular-nums">
               {isDropping
                 ? 'Scooping...'
                 : `${selectedScoops.length}/${STAGE_CONFIG.maxScoops} Scoops`}
@@ -373,21 +328,31 @@ function CustomScoopBuilder() {
               1. Choose Base
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {shopConfig.formats.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  disabled={isDropping}
-                  onClick={() => setBaseId(f.id)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-65 sm:text-sm ${
-                    baseId === f.id
-                      ? 'bg-cocoa text-milk'
-                      : 'border border-cocoa/15 bg-milk text-cocoa hover:bg-strawberry/35'
-                  }`}
-                >
-                  {f.label} {f.priceDelta > 0 ? `(+${shopConfig.currency}${f.priceDelta})` : ''}
-                </button>
-              ))}
+              {shopConfig.formats.map((f) => {
+                const thumb = BASE_LAYOUT[f.id]?.frontImage
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    disabled={isDropping}
+                    onClick={() => setBaseId(f.id)}
+                    className={`inline-flex items-center gap-2 rounded-full py-1.5 pl-2 pr-4 text-xs font-semibold transition-colors disabled:opacity-65 sm:text-sm ${
+                      baseId === f.id
+                        ? 'bg-cocoa text-milk'
+                        : 'border border-cocoa/15 bg-milk text-cocoa hover:bg-strawberry/35'
+                    }`}
+                  >
+                    {thumb && (
+                      <span className="grid h-6 w-6 place-items-center overflow-hidden rounded-full bg-vanilla/90 p-0.5">
+                        <img src={thumb} alt="" className="h-full w-full object-contain" />
+                      </span>
+                    )}
+                    <span>
+                      {f.label} {f.priceDelta > 0 ? `(+${shopConfig.currency}${f.priceDelta})` : ''}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -397,17 +362,30 @@ function CustomScoopBuilder() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-cocoa/65">
                 2. Pick Up to 3 Scoops ({selectedScoops.length}/3 selected)
               </p>
-              {isDropping ? (
-                <span className="text-[11px] font-semibold text-cocoa/65">
-                  Dropping scoop...
-                </span>
-              ) : (
-                isFull && (
-                  <span className="text-[11px] font-semibold text-cocoa/60">
-                    Max 3 · Tap − to remove
+              <div className="flex items-center gap-2">
+                {isDropping ? (
+                  <span className="text-[11px] font-semibold text-cocoa/65">
+                    Dropping scoop...
                   </span>
-                )
-              )}
+                ) : (
+                  <>
+                    {isFull && (
+                      <span className="text-[11px] font-semibold text-cocoa/60">
+                        Max 3 · Tap − to remove
+                      </span>
+                    )}
+                    {selectedScoops.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedScoops([])}
+                        className="text-[11px] font-bold uppercase tracking-[0.12em] text-cocoa/60 underline decoration-cocoa/30 underline-offset-2 hover:text-cocoa"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {flavours.map((f) => {
@@ -428,7 +406,7 @@ function CustomScoopBuilder() {
                       onMouseEnter={() => preloadScoopVideo(f.dropVideo)}
                       onFocus={() => preloadScoopVideo(f.dropVideo)}
                       onClick={() => handleSelectFlavour(f)}
-                      className="inline-flex items-center gap-2 py-2 pl-3.5 pr-2.5 text-xs font-semibold text-cocoa disabled:cursor-not-allowed disabled:opacity-55"
+                      className="inline-flex items-center gap-2 py-1.5 pl-2 pr-2.5 text-xs font-semibold text-cocoa disabled:cursor-not-allowed disabled:opacity-55"
                       title={
                         isDropping
                           ? 'Wait for current scoop to land'
@@ -437,13 +415,16 @@ function CustomScoopBuilder() {
                             : `Drop ${f.name} scoop`
                       }
                     >
-                      <span
-                        className="h-3.5 w-3.5 rounded-full border border-cocoa/20"
-                        style={{ backgroundColor: f.swatch }}
-                      />
+                      <span className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-vanilla/85 p-0.5">
+                        <img
+                          src={f.scoopImage}
+                          alt=""
+                          className="h-full w-full object-contain"
+                        />
+                      </span>
                       <span>{f.name}</span>
                       {count > 0 && (
-                        <span className="grid h-4 w-4 place-items-center rounded-full bg-cocoa text-[10px] font-bold text-milk">
+                        <span className="grid h-4 w-4 place-items-center rounded-full bg-berry text-[10px] font-bold text-white shadow-sm">
                           {count}
                         </span>
                       )}
@@ -473,19 +454,27 @@ function CustomScoopBuilder() {
             <div className="mt-2.5 flex flex-wrap gap-2">
               {shopConfig.toppings.map((t) => {
                 const active = selectedToppings.includes(t.id)
+                const thumb = TOPPING_ASSETS[t.id]
                 return (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => toggleTopping(t.id)}
-                    className={`rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-2 rounded-full py-1.5 pl-2 pr-3.5 text-xs font-semibold transition-colors ${
                       active
-                        ? 'bg-pistachio text-cocoa'
-                        : 'border border-cocoa/15 bg-milk text-cocoa/80 hover:bg-milk/70'
+                        ? 'bg-pistachio text-cocoa ring-1 ring-[#78AF42]'
+                        : 'border border-cocoa/15 bg-milk text-cocoa/85 hover:bg-vanilla/80'
                     }`}
                   >
-                    {t.name} (+{shopConfig.currency}
-                    {t.price})
+                    {thumb && (
+                      <span className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full bg-vanilla/90 p-0.5">
+                        <img src={thumb} alt="" className="h-full w-full object-contain" />
+                      </span>
+                    )}
+                    <span>
+                      {t.name} (+{shopConfig.currency}
+                      {t.price})
+                    </span>
                   </button>
                 )
               })}
@@ -494,6 +483,7 @@ function CustomScoopBuilder() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button
+              variant="soft"
               onClick={handleAddCustom}
               disabled={selectedScoops.length === 0 || isDropping}
               className="disabled:cursor-not-allowed disabled:opacity-50"

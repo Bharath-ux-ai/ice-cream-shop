@@ -4,12 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        strawberry: '#F8C9D0',
-        vanilla: '#FFF3DF',
-        pistachio: '#C9D9B5',
-        lavender: '#DCD2F3',
-        cocoa: '#49342F',
-        milk: '#FFFAF5',
+        strawberry: '#FFB5C5',
+        berry: '#F2557E',
+        vanilla: '#FFEDCC',
+        pistachio: '#B8E08E',
+        lavender: '#D6C2FF',
+        mango: '#FFCA5C',
+        cocoa: '#3B231E',
+        milk: '#FFFBF7',
       },
       fontFamily: {
         display: ['Fraunces', 'Georgia', 'serif'],

@@ -40,11 +40,4 @@
   .eyebrow-pill {
     @apply inline-flex items-center gap-2 rounded-full border border-cocoa/15 bg-milk/70 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-cocoa/80 backdrop-blur-sm;
   }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
 }

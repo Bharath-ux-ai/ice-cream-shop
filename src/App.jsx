@@ -12,8 +12,6 @@ import FlavoursSection from './sections/FlavoursSection.jsx'
 import ExperienceSection from './sections/ExperienceSection.jsx'
 import CateringSection from './sections/CateringSection.jsx'
 import ContactSection from './sections/ContactSection.jsx'
-import SecondVideoPage from './pages/SecondVideoPage.jsx'
-import MobileAppPage from './pages/MobileAppPage.jsx'
 import { ScrollTrigger, initSmoothScroll } from './animations/scrollAnimations.js'
 
 class PageErrorBoundary extends Component {
@@ -45,9 +43,7 @@ class PageErrorBoundary extends Component {
   }
 }
 
-function normalizePath(pathname = '/') {
-  if (pathname === '/the-swirl' || pathname === '/the-swirl/') return '/the-swirl'
-  if (pathname === '/mobile' || pathname === '/mobile/') return '/mobile'
+function normalizePath() {
   return '/'
 }
 
@@ -188,47 +184,31 @@ export default function App() {
     preloaderDoneRef.current = true
   }, [])
 
-  const isMobileAppRoute = route === '/mobile'
-
   return (
     <CartProvider>
-      {!isMobileAppRoute && (
-        <Preloader
-          isReady={heroReady}
-          frameProgress={heroProgress}
-          onComplete={handlePreloaderComplete}
-        />
-      )}
-      {!isMobileAppRoute && <ScrollProgress key={route} />}
-      {!isMobileAppRoute && <Navbar route={route} onNavigate={navigate} />}
+      <Preloader
+        isReady={heroReady}
+        frameProgress={heroProgress}
+        onComplete={handlePreloaderComplete}
+      />
+      <ScrollProgress key={route} />
+      <Navbar route={route} onNavigate={navigate} />
       <OrderDrawer onNavigate={navigate} />
       <main>
         <PageErrorBoundary key={route}>
-          {route === '/mobile' ? (
-            <MobileAppPage onNavigate={navigate} />
-          ) : route === '/the-swirl' ? (
-            <SecondVideoPage
-              onFirstFrame={handleFirstFrame}
-              onProgress={handleHeroProgress}
-              onNavigate={navigate}
-            />
-          ) : (
-            <>
-              <HeroSection
-                onFirstFrame={handleFirstFrame}
-                onProgress={handleHeroProgress}
-              />
-              <StorySection />
-              <IngredientsSection />
-              <FlavoursSection />
-              <ExperienceSection onNavigate={navigate} />
-              <CateringSection />
-              <ContactSection />
-            </>
-          )}
+          <HeroSection
+            onFirstFrame={handleFirstFrame}
+            onProgress={handleHeroProgress}
+          />
+          <StorySection />
+          <IngredientsSection />
+          <FlavoursSection />
+          <ExperienceSection onNavigate={navigate} />
+          <CateringSection />
+          <ContactSection />
         </PageErrorBoundary>
       </main>
-      {!isMobileAppRoute && <Footer onNavigate={navigate} />}
+      <Footer onNavigate={navigate} />
     </CartProvider>
   )
 }

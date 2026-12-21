@@ -21,10 +21,8 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
   const [reducedMotion, setReducedMotion] = useState(() => prefersReducedMotion())
   const [slowNetwork] = useState(() => isSlowConnection())
   const [videoReady, setVideoReady] = useState(false)
-  const [videoSrc, setVideoSrc] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768
-      ? '/videos/hero-loop-mobile.mp4'
-      : '/videos/hero-loop.mp4'
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768
   )
   const staticMode = reducedMotion || slowNetwork
 
@@ -35,7 +33,7 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
 
     const syncPreferences = () => {
       setReducedMotion(mqMotion.matches)
-      setVideoSrc(mqMobile.matches ? '/videos/hero-loop-mobile.mp4' : '/videos/hero-loop.mp4')
+      setIsMobileViewport(mqMobile.matches)
     }
     syncPreferences()
 
@@ -46,6 +44,15 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
       mqMobile.removeEventListener('change', syncPreferences)
     }
   }, [])
+
+  const videoSrc = isMobileViewport ? '/videos/hero-loop-mobile.mp4' : '/videos/hero-loop.mp4'
+  const posterSrc = staticMode
+    ? isMobileViewport
+      ? '/images/hero/story-poster-mobile.webp'
+      : '/images/hero/experience-poster.webp'
+    : isMobileViewport
+      ? '/images/hero/story-poster-mobile.webp'
+      : '/images/hero/story-poster.webp'
 
   // Handle seamless muted looping playback & rapid preloader exit
   useEffect(() => {
@@ -125,10 +132,6 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
     return () => ctx.revert()
   }, [staticMode])
 
-  const posterSrc = staticMode
-    ? '/images/hero/experience-poster.webp'
-    : '/images/hero/story-poster.webp'
-
   return (
     <div className="relative">
       <section
@@ -140,14 +143,14 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
             'linear-gradient(108deg, #D9A5A7 0%, #E7BEBA 38%, #F2D8CE 74%, #ECD1BF 100%)',
         }}
       >
-        {/* Seamless full-bleed looping video stage (zero edge seams on any viewport) */}
+        {/* Seamless full-bleed looping video stage (exact frame-0 mobile/desktop sync) */}
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <img
             src={posterSrc}
             alt="Strawberry swirl soft-serve ice cream cone with berries and cream ribbon"
             fetchPriority="high"
             decoding="async"
-            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300 ${
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center saturate-[1.12] contrast-[1.03] brightness-[1.02] transition-opacity duration-300 ${
               videoReady && !staticMode ? 'opacity-0' : 'opacity-100'
             }`}
           />
@@ -176,53 +179,50 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
               }}
               onError={() => onFirstFrameRef.current?.()}
               aria-label="Spinning strawberry swirl soft-serve ice cream cone in a smooth studio loop"
-              className={`relative z-[1] h-full w-full transform-gpu object-cover object-center will-change-transform transition-opacity duration-300 ${
+              className={`relative z-[1] h-full w-full transform-gpu object-cover object-center saturate-[1.12] contrast-[1.03] brightness-[1.02] will-change-transform transition-opacity duration-300 ${
                 videoReady ? 'opacity-100' : 'opacity-0'
               }`}
             />
           )}
         </div>
 
-        {/* Soft gradient vignette protecting left typography readability without vertical lines */}
+        {/* Mobile: lifted bottom veil smoothly behind text block; Desktop: soft left readability fade */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1]"
-          style={{
-            background:
-              'radial-gradient(ellipse 52% 64% at 14% 52%, rgba(226,174,174,0.38) 0%, rgba(226,174,174,0) 100%)',
-          }}
+          className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(180deg,rgba(222,172,172,0)_0%,rgba(222,172,172,0)_46%,rgba(248,214,220,0.80)_70%,rgba(248,214,220,0.95)_100%)] lg:bg-[radial-gradient(ellipse_52%_64%_at_14%_52%,rgba(226,174,174,0.38)_0%,rgba(226,174,174,0)_100%)]"
         />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between px-5 pb-5 pt-3 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:px-12 lg:py-0">
-          {/* Left editorial typography */}
-          <div className="relative z-10 flex flex-1 flex-col justify-between lg:block lg:max-w-[330px] xl:max-w-[390px] 2xl:max-w-[430px]">
-            <div className="max-w-md pt-1 lg:pt-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-cocoa/15 bg-milk/85 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-cocoa/80 mb-3 lg:mb-4">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-end px-4 pb-6 pt-4 sm:px-8 sm:pb-8 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:justify-between lg:px-12 lg:py-0">
+          {/* Mobile: lifted bottom text stack nicely seated below the raised cone; Desktop: left column */}
+          <div className="relative z-10 mt-auto pb-1 text-center lg:mt-0 lg:block lg:max-w-[330px] lg:pb-0 lg:text-left xl:max-w-[390px] 2xl:max-w-[430px]">
+            <div className="mx-auto max-w-full lg:mx-0 lg:max-w-md">
+              <span className="mb-1.5 inline-flex items-center gap-2 rounded-full border border-cocoa/15 bg-milk/90 px-3 py-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-cocoa/85 sm:mb-2.5 sm:px-3.5 sm:py-1 sm:text-[10px] lg:mb-4 lg:py-1.5 lg:text-[11px]">
                 Small-Batch Creamery
               </span>
 
-              <h1 className="text-[2.35rem] font-black uppercase leading-[0.92] tracking-tight text-cocoa sm:text-6xl lg:text-[3.35rem] xl:text-[4.15rem] 2xl:text-[4.55rem]">
+              <h1 className="text-[clamp(1.48rem,6.3vw,2.45rem)] font-black uppercase leading-[0.94] tracking-tight text-cocoa sm:text-5xl lg:text-[3.35rem] xl:text-[4.15rem] 2xl:text-[4.55rem]">
                 A LITTLE SCOOP
                 <br />
                 OF HAPPINESS.
               </h1>
             </div>
 
-            <div className="mt-auto pb-2 pt-4 lg:mt-6 lg:pb-0 lg:pt-0">
-              <p className="max-w-sm text-sm leading-relaxed text-cocoa/85 sm:text-base lg:text-lg">
+            <div className="pb-0.5 pt-2 lg:mt-6 lg:pb-0 lg:pt-0">
+              <p className="mx-auto max-w-[300px] text-xs font-medium leading-snug text-cocoa/90 sm:max-w-sm sm:text-base lg:mx-0 lg:text-lg lg:leading-relaxed">
                 Crafted with love. Served with a little magic.
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6 sm:gap-4">
+              <div className="mt-2.5 flex flex-nowrap items-center justify-center gap-2 sm:mt-4 sm:gap-4 lg:mt-6 lg:justify-start">
                 <Button
                   href="#flavours"
-                  className="!px-5 !py-2.5 !text-sm sm:!px-7 sm:!py-3.5 sm:!text-base"
+                  variant="soft"
+                  className="whitespace-nowrap !px-4 !py-2 !text-xs sm:!px-7 sm:!py-3.5 sm:!text-base"
                 >
                   Explore Flavours
                 </Button>
                 <Button
                   href="#story"
                   variant="outline"
-                  className="!border-cocoa/60 !bg-milk/85 !px-5 !py-2.5 !text-sm sm:!px-7 sm:!py-3.5 sm:!text-base"
+                  className="whitespace-nowrap !border-cocoa/55 !bg-milk/90 !px-4 !py-2 !text-xs shadow-sm sm:!px-7 sm:!py-3.5 sm:!text-base"
                 >
                   Our Story
                 </Button>
@@ -253,15 +253,15 @@ export default function HeroSection({ onFirstFrame, onProgress }) {
         </div>
 
         {/* Scroll indicator */}
-        <div className="relative z-10 flex items-center justify-center pb-5 pt-1 sm:pb-7">
+        <div className="relative z-10 flex items-center justify-center pb-5 pt-0.5 sm:pb-7">
           <a
             href="#story"
-            className="group inline-flex flex-col items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-cocoa/75 transition-colors hover:text-cocoa"
+            className="group inline-flex flex-col items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.24em] text-cocoa/80 transition-colors hover:text-cocoa sm:gap-2 sm:text-[11px]"
           >
             <span>Explore below</span>
             <span
               aria-hidden="true"
-              className="flex h-7 w-4 justify-center rounded-full border border-cocoa/40 bg-milk/70 p-1"
+              className="hidden h-7 w-4 justify-center rounded-full border border-cocoa/40 bg-milk/75 p-1 sm:flex"
             >
               <span className="h-1.5 w-1 rounded-full bg-cocoa animate-scroll-dot" />
             </span>

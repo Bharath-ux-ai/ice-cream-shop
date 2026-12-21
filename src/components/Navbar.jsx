@@ -5,8 +5,6 @@ import { useCart } from '../context/CartContext.jsx'
 
 const links = [
   { label: 'Home', href: '/' },
-  { label: 'The Swirl', href: '/the-swirl' },
-  { label: 'Mobile App', href: '/mobile' },
   { label: 'Story', href: '/#story' },
   { label: 'Menu', href: '/#flavours' },
   { label: 'Catering', href: '/#catering' },
@@ -86,7 +84,7 @@ export default function Navbar({ route = '/', onNavigate }) {
             <ShoppingBag size={16} />
             <span className="hidden sm:inline">Scoop Box</span>
             {totalCount > 0 && (
-              <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-strawberry px-1.5 text-[11px] font-black text-cocoa">
+              <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-berry px-1.5 text-[11px] font-black text-white">
                 {totalCount}
               </span>
             )}
