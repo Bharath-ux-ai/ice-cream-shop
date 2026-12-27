@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { Menu, ShoppingBag, X } from 'lucide-react'
 import Button from './Button.jsx'
 import { useCart } from '../context/CartContext.jsx'
+import { shopConfig } from '../data/shopConfig.js'
 
 const links = [
   { label: 'Home', href: '/' },
-  { label: 'Story', href: '/#story' },
-  { label: 'Menu', href: '/#flavours' },
-  { label: 'Catering', href: '/#catering' },
-  { label: 'Visit Us', href: '/#visit' },
+  { label: 'Menu', href: '/menu' },
+  { label: 'Our Story', href: '/story' },
+  { label: 'Catering', href: '/catering' },
+  { label: 'Visit Us', href: '/visit' },
+  { label: 'Orders', href: '/orders' },
 ]
 
 export default function Navbar({ route = '/', onNavigate }) {
@@ -36,7 +38,7 @@ export default function Navbar({ route = '/', onNavigate }) {
   return (
     <header
       className={`fixed left-0 right-0 top-0 z-50 transition-all duration-300 ${
-        scrolled
+        scrolled || route !== '/'
           ? 'border-b border-cocoa/10 bg-milk/95 shadow-[0_10px_30px_-24px_rgba(73,52,47,0.35)] backdrop-blur-sm'
           : 'border-b border-transparent bg-transparent'
       }`}
@@ -48,7 +50,13 @@ export default function Navbar({ route = '/', onNavigate }) {
           className="flex items-center gap-2.5"
           aria-label="MELT & MELLOW home"
         >
-          <img src="/images/brand/logo-mark.svg" alt="" className="h-9 w-9" />
+          <span className="grid h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-cocoa/10 bg-milk shadow-sm">
+            <img
+              src={shopConfig.logoImage}
+              alt="MELT & MELLOW logo"
+              className="h-full w-full object-cover"
+            />
+          </span>
           <span className="font-display text-lg font-black tracking-tight sm:text-xl">
             MELT &amp; MELLOW
           </span>
@@ -64,7 +72,7 @@ export default function Navbar({ route = '/', onNavigate }) {
                   onClick={(e) => handleLinkClick(e, l.href)}
                   className={`text-sm font-medium tracking-wide transition-colors ${
                     isActive
-                      ? 'text-cocoa underline decoration-cocoa/50 underline-offset-4'
+                      ? 'font-semibold text-berry underline decoration-berry/50 underline-offset-4'
                       : 'text-cocoa/75 hover:text-cocoa'
                   }`}
                 >
@@ -104,17 +112,22 @@ export default function Navbar({ route = '/', onNavigate }) {
       {open && (
         <div className="border-t border-cocoa/10 bg-milk/95 backdrop-blur-md lg:hidden">
           <ul className="container-x flex flex-col gap-1 py-4">
-            {links.map((l) => (
-              <li key={l.href}>
-                <a
-                  href={l.href}
-                  onClick={(e) => handleLinkClick(e, l.href)}
-                  className="block rounded-xl px-3 py-3 text-lg font-medium text-cocoa transition-colors hover:bg-vanilla"
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
+            {links.map((l) => {
+              const isActive = l.href === route
+              return (
+                <li key={l.href}>
+                  <a
+                    href={l.href}
+                    onClick={(e) => handleLinkClick(e, l.href)}
+                    className={`block rounded-xl px-3 py-3 text-lg font-medium transition-colors ${
+                      isActive ? 'bg-strawberry/35 font-bold text-cocoa' : 'text-cocoa hover:bg-vanilla'
+                    }`}
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              )
+            })}
           </ul>
         </div>
       )}

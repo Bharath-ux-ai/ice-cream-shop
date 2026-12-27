@@ -1,17 +1,36 @@
-import { useEffect, useState } from 'react'
-import { CheckCircle2, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  CheckCircle2,
+  Mail,
+  MessageCircle,
+  Minus,
+  Plus,
+  ReceiptText,
+  ShoppingBag,
+  Tag,
+  Trash2,
+  Truck,
+  X,
+} from 'lucide-react'
 import Button from './Button.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import { shopConfig } from '../data/shopConfig.js'
+import { buildWhatsAppOrderUrl, submitOrder } from '../utils/orderService.js'
 
 export default function OrderDrawer({ onNavigate }) {
   const { items, totalCount, subtotal, isOpen, closeDrawer, updateQty, removeItem, clearCart } =
     useCart()
   const [fulfillment, setFulfillment] = useState('pickup') // 'pickup' | 'delivery'
+  const [paymentMethod, setPaymentMethod] = useState('upi') // 'upi' | 'cod'
   const [customerName, setCustomerName] = useState('')
+  const [customerEmail, setCustomerEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [addressOrTime, setAddressOrTime] = useState('')
   const [notes, setNotes] = useState('')
+  const [promoInput, setPromoInput] = useState('')
+  const [appliedPromo, setAppliedPromo] = useState('')
+  const [promoError, setPromoError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [confirmedOrder, setConfirmedOrder] = useState(null)
 
   useEffect(() => {
@@ -23,51 +42,93 @@ export default function OrderDrawer({ onNavigate }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [closeDrawer, isOpen])
 
+  const discount = useMemo(() => {
+    if (!appliedPromo || items.length === 0) return 0
+    const rule = shopConfig.promoCodes[appliedPromo]
+    if (!rule || subtotal < rule.minSubtotal) return 0
+    return rule.type === 'percent'
+      ? Math.round((subtotal * rule.value) / 100)
+      : Math.min(subtotal, rule.value)
+  }, [appliedPromo, items.length, subtotal])
+
+  const freeDeliveryTarget = shopConfig.delivery.freeAbove
+  const unlockedFreeDelivery = subtotal >= freeDeliveryTarget
+  const remainingForFree = Math.max(0, freeDeliveryTarget - subtotal)
+  const progressPct = Math.min(100, Math.round((subtotal / freeDeliveryTarget) * 100))
+
+  const deliveryFee =
+    fulfillment === 'delivery' && items.length > 0 && !unlockedFreeDelivery
+      ? shopConfig.delivery.fee
+      : 0
+  const grandTotal = Math.max(0, subtotal - discount + deliveryFee)
+
   if (!isOpen) return null
 
-  const deliveryFee = fulfillment === 'delivery' && items.length > 0 ? 45 : 0
-  const grandTotal = subtotal + deliveryFee
-
-  const buildOrderSummary = () => {
-    const lines = items.map(
-      (item) =>
-        `• ${item.qty}x ${item.name} (${item.subtitle}) — ${shopConfig.currency}${item.unitPrice * item.qty}`
-    )
-    return [
-      `New ${shopConfig.brandName} Order (${fulfillment === 'pickup' ? 'Store Pickup' : 'Local Delivery'})`,
-      customerName ? `Name: ${customerName}` : '',
-      phone ? `Phone: ${phone}` : '',
-      addressOrTime
-        ? `${fulfillment === 'pickup' ? 'Pickup Time' : 'Delivery Address'}: ${addressOrTime}`
-        : '',
-      '',
-      ...lines,
-      deliveryFee > 0 ? `Insulated Delivery: ${shopConfig.currency}${deliveryFee}` : '',
-      `Total: ${shopConfig.currency}${grandTotal}`,
-      notes ? `Notes: ${notes}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n')
+  const handleApplyPromo = (codeOverride) => {
+    const code = (codeOverride ?? promoInput).trim().toUpperCase()
+    setPromoError('')
+    if (!code) return
+    const rule = shopConfig.promoCodes[code]
+    if (!rule) {
+      setPromoError('Invalid code. Try SCOOP10 or SWEET50.')
+      return
+    }
+    if (subtotal < rule.minSubtotal) {
+      setPromoError(`Minimum order ${shopConfig.currency}${rule.minSubtotal} needed for ${code}.`)
+      return
+    }
+    setAppliedPromo(code)
+    setPromoInput(code)
   }
 
-  const handleConfirmOrder = (e) => {
+  const handleConfirmOrder = async (e) => {
     e.preventDefault()
-    if (items.length === 0) return
-    const orderId = `MM-${Math.floor(1000 + Math.random() * 9000)}`
-    setConfirmedOrder({
-      id: orderId,
-      total: grandTotal,
-      fulfillment,
-      count: totalCount,
-      name: customerName || 'Guest',
-    })
-    clearCart()
+    if (items.length === 0 || submitting) return
+    setSubmitting(true)
+    try {
+      const savedOrder = await submitOrder({
+        customerName: customerName || 'Guest',
+        customerEmail,
+        phone,
+        fulfillment,
+        paymentMethod,
+        promoCode: discount > 0 ? appliedPromo : '',
+        discount,
+        addressOrTime,
+        notes,
+        items: items.map((item) => ({ ...item })),
+        subtotal,
+        deliveryFee,
+        grandTotal,
+      })
+      setConfirmedOrder(savedOrder)
+      setAppliedPromo('')
+      setPromoInput('')
+      clearCart()
+      window.dispatchEvent(new CustomEvent('mm-orders-updated'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleWhatsAppOrder = () => {
     if (items.length === 0) return
-    const text = encodeURIComponent(buildOrderSummary())
-    window.open(`https://wa.me/${shopConfig.whatsappNumber}?text=${text}`, '_blank', 'noopener')
+    const url = buildWhatsAppOrderUrl({
+      id: 'NEW',
+      fulfillment,
+      paymentMethod,
+      promoCode: discount > 0 ? appliedPromo : '',
+      discount,
+      customerName,
+      customerEmail,
+      phone,
+      addressOrTime,
+      notes,
+      items,
+      deliveryFee,
+      grandTotal,
+    })
+    window.open(url, '_blank', 'noopener')
   }
 
   return (
@@ -104,29 +165,63 @@ export default function OrderDrawer({ onNavigate }) {
           </button>
         </div>
 
-        <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-6 py-6">
+        <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-6 py-5">
           {confirmedOrder ? (
             <div className="rounded-3xl border border-cocoa/10 bg-pistachio/35 p-6 text-center">
               <CheckCircle2 size={42} className="mx-auto text-cocoa" />
               <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-cocoa/60">
                 Order #{confirmedOrder.id}
               </p>
-              <h3 className="mt-1 font-display text-2xl font-black">We’re scooping it fresh!</h3>
+              <h3 className="mt-1 font-display text-2xl font-black">Order Confirmed!</h3>
               <p className="mt-2 text-sm leading-relaxed text-cocoa/80">
-                Thank you, {confirmedOrder.name}. Your {confirmedOrder.count} item(s) ({shopConfig.currency}
-                {confirmedOrder.total}) for{' '}
+                Thank you, {confirmedOrder.customerName}. Your{' '}
+                {confirmedOrder.items?.reduce((s, i) => s + (i.qty || 1), 0) || 1} item(s) (
+                {shopConfig.currency}
+                {confirmedOrder.grandTotal}) via{' '}
+                {confirmedOrder.paymentMethod === 'upi' ? 'UPI' : 'Cash'} for{' '}
                 {confirmedOrder.fulfillment === 'pickup' ? 'store pickup' : 'insulated delivery'} are
-                logged.
+                saved to your order history.
               </p>
-              <Button
-                className="mt-6 w-full"
-                onClick={() => {
-                  setConfirmedOrder(null)
-                  closeDrawer()
-                }}
-              >
-                Done
-              </Button>
+
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-cocoa/15 bg-milk/90 px-3.5 py-1.5 text-xs font-semibold text-cocoa">
+                <Mail size={14} />
+                {confirmedOrder.emailStatus === 'sent'
+                  ? 'Order Confirmed email sent!'
+                  : confirmedOrder.emailStatus === 'failed'
+                    ? 'Saved locally · Email failed (check .env)'
+                    : 'Saved! Configure email in .env for auto-mail'}
+              </div>
+
+              <div className="mt-6 grid gap-2.5">
+                <Button
+                  variant="outline"
+                  className="w-full !bg-milk"
+                  onClick={() => window.open(buildWhatsAppOrderUrl(confirmedOrder), '_blank', 'noopener')}
+                >
+                  <MessageCircle size={17} /> Send Receipt via WhatsApp
+                </Button>
+                <Button
+                  variant="soft"
+                  className="w-full"
+                  onClick={() => {
+                    setConfirmedOrder(null)
+                    closeDrawer()
+                    onNavigate?.('/orders')
+                  }}
+                >
+                  <ReceiptText size={17} /> View Saved Orders
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmedOrder(null)
+                    closeDrawer()
+                  }}
+                  className="mt-1 text-xs font-semibold text-cocoa/65 underline underline-offset-4 hover:text-cocoa"
+                >
+                  Continue Browsing
+                </button>
+              </div>
             </div>
           ) : items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
@@ -137,24 +232,63 @@ export default function OrderDrawer({ onNavigate }) {
               <p className="mt-2 max-w-xs text-sm text-cocoa/70">
                 Add signature scoops, hand-rolled waffle cones, or 500ml party tubs from the menu.
               </p>
-              <Button
-                href="/#flavours"
-                variant="soft"
-                className="mt-6"
-                onClick={(e) => {
-                  closeDrawer()
-                  if (onNavigate) {
-                    e.preventDefault()
-                    onNavigate('/#flavours')
-                  }
-                }}
-              >
-                Browse Flavours
-              </Button>
+              <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+                <Button
+                  href="/menu"
+                  variant="soft"
+                  onClick={(e) => {
+                    closeDrawer()
+                    if (onNavigate) {
+                      e.preventDefault()
+                      onNavigate('/menu')
+                    }
+                  }}
+                >
+                  Browse Menu
+                </Button>
+                <Button
+                  href="/orders"
+                  variant="outline"
+                  onClick={(e) => {
+                    closeDrawer()
+                    if (onNavigate) {
+                      e.preventDefault()
+                      onNavigate('/orders')
+                    }
+                  }}
+                >
+                  Past Orders
+                </Button>
+              </div>
             </div>
           ) : (
-            <div className="space-y-6">
-              <ul className="space-y-3.5">
+            <div className="space-y-5">
+              {/* Free Delivery Progress Bar */}
+              <div className="rounded-2xl border border-cocoa/10 bg-vanilla/60 p-3.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-cocoa">
+                  <Truck size={15} className="shrink-0 text-berry" />
+                  {unlockedFreeDelivery ? (
+                    <span>Unlocked FREE cold-pack local delivery!</span>
+                  ) : (
+                    <span>
+                      Add{' '}
+                      <strong>
+                        {shopConfig.currency}
+                        {remainingForFree}
+                      </strong>{' '}
+                      more for FREE insulated delivery
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-milk">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#FF9DB4] to-berry transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <ul className="space-y-3">
                 {items.map((item) => (
                   <li
                     key={item.key}
@@ -210,8 +344,73 @@ export default function OrderDrawer({ onNavigate }) {
                 ))}
               </ul>
 
-              {/* Fulfillment toggle & checkout inputs */}
-              <form id="scoop-checkout-form" onSubmit={handleConfirmOrder} className="space-y-3.5 border-t border-cocoa/10 pt-5">
+              {/* Promo Code Box */}
+              <div className="rounded-2xl border border-cocoa/10 bg-milk p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-cocoa/70">
+                    <Tag size={13} /> Promo Code
+                  </span>
+                  {!appliedPromo && (
+                    <div className="flex gap-1.5">
+                      {['SCOOP10', 'SWEET50'].map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => handleApplyPromo(code)}
+                          className="rounded-full bg-vanilla px-2.5 py-0.5 text-[10px] font-bold text-cocoa hover:bg-strawberry/45"
+                        >
+                          {code}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {appliedPromo ? (
+                  <div className="mt-2 flex items-center justify-between rounded-xl bg-pistachio/45 px-3 py-2 text-xs font-bold text-cocoa">
+                    <span>
+                      {appliedPromo} applied (-{shopConfig.currency}
+                      {discount})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedPromo('')
+                        setPromoInput('')
+                        setPromoError('')
+                      }}
+                      className="underline underline-offset-2 hover:text-berry"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Enter code (e.g. SCOOP10)"
+                      className="min-w-0 flex-1 rounded-xl border border-cocoa/15 bg-vanilla/30 px-3 py-2 text-xs uppercase placeholder:normal-case placeholder:text-cocoa/45"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleApplyPromo()}
+                      className="rounded-xl bg-cocoa px-3.5 py-2 text-xs font-bold text-milk hover:bg-berry"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                )}
+                {promoError && <p className="mt-1.5 text-[11px] font-medium text-berry">{promoError}</p>}
+              </div>
+
+              {/* Fulfillment toggle, Payment method & checkout inputs */}
+              <form
+                id="scoop-checkout-form"
+                onSubmit={handleConfirmOrder}
+                className="space-y-3 border-t border-cocoa/10 pt-5"
+              >
                 <div className="grid grid-cols-2 gap-2 rounded-full bg-vanilla p-1">
                   {[
                     { id: 'pickup', label: 'Store Pickup' },
@@ -230,12 +429,43 @@ export default function OrderDrawer({ onNavigate }) {
                   ))}
                 </div>
 
+                {/* Payment Method */}
+                <div className="grid grid-cols-2 gap-2">
+                  {shopConfig.paymentMethods.map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setPaymentMethod(pm.id)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                        paymentMethod === pm.id
+                          ? 'border-cocoa bg-vanilla text-cocoa'
+                          : 'border-cocoa/15 bg-milk text-cocoa/70 hover:bg-vanilla/40'
+                      }`}
+                    >
+                      {pm.label}
+                    </button>
+                  ))}
+                </div>
+                {paymentMethod === 'upi' && (
+                  <p className="rounded-xl bg-lavender/35 px-3 py-2 text-[11px] text-cocoa/80">
+                    Pay via GPay / PhonePe / UPI on <strong>{shopConfig.phone}</strong> at pickup or delivery.
+                  </p>
+                )}
+
                 <input
                   type="text"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Your name"
+                  className="w-full rounded-xl border border-cocoa/15 bg-milk px-3.5 py-2.5 text-sm placeholder:text-cocoa/45"
+                />
+                <input
+                  type="email"
+                  required
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="Email (for Order Confirmed receipt)"
                   className="w-full rounded-xl border border-cocoa/15 bg-milk px-3.5 py-2.5 text-sm placeholder:text-cocoa/45"
                 />
                 <input
@@ -278,12 +508,24 @@ export default function OrderDrawer({ onNavigate }) {
                   {subtotal}
                 </span>
               </div>
-              {deliveryFee > 0 && (
+              {discount > 0 && (
+                <div className="flex justify-between font-semibold text-emerald-700">
+                  <span>Promo ({appliedPromo})</span>
+                  <span className="tabular-nums">
+                    -{shopConfig.currency}
+                    {discount}
+                  </span>
+                </div>
+              )}
+              {fulfillment === 'delivery' && (
                 <div className="flex justify-between text-cocoa/75">
                   <span>Insulated Cold-Pack Delivery</span>
                   <span className="tabular-nums">
-                    {shopConfig.currency}
-                    {deliveryFee}
+                    {deliveryFee === 0 ? (
+                      <span className="font-bold text-emerald-700">FREE</span>
+                    ) : (
+                      `${shopConfig.currency}${deliveryFee}`
+                    )}
                   </span>
                 </div>
               )}
@@ -297,8 +539,8 @@ export default function OrderDrawer({ onNavigate }) {
             </div>
 
             <div className="mt-4 grid gap-2.5">
-              <Button type="submit" form="scoop-checkout-form" className="w-full">
-                Confirm Order
+              <Button type="submit" form="scoop-checkout-form" disabled={submitting} className="w-full">
+                {submitting ? 'Confirming Order...' : 'Confirm Order'}
               </Button>
               <Button
                 type="button"

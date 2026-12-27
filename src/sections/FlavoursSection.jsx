@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Minus, Plus, ShoppingBag, Sparkles, X } from 'lucide-react'
+import { Check, Eye, Heart, Minus, Plus, Search, ShoppingBag, Sparkles, X } from 'lucide-react'
 import SectionHeading from '../components/SectionHeading.jsx'
 import Button from '../components/Button.jsx'
 import ScoopStack from '../components/ScoopStack.jsx'
@@ -15,11 +15,12 @@ import {
   prefersReducedMotion,
 } from '../animations/scrollAnimations.js'
 
-function FlavourCard({ flavour }) {
+function FlavourCard({ flavour, onQuickView }) {
   const [formatId, setFormatId] = useState('cup')
   const [justAdded, setJustAdded] = useState(false)
-  const { addItem } = useCart()
+  const { addItem, favourites, toggleFavourite } = useCart()
 
+  const isFav = favourites.includes(flavour.id)
   const selectedFormat = shopConfig.formats.find((f) => f.id === formatId) || shopConfig.formats[0]
   const unitPrice = flavour.price + selectedFormat.priceDelta
 
@@ -42,7 +43,8 @@ function FlavourCard({ flavour }) {
           src={flavour.image}
           alt={flavour.name}
           loading="lazy"
-          className="h-full w-full object-cover saturate-[1.08] contrast-[1.03] transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+          onClick={() => onQuickView?.(flavour)}
+          className="h-full w-full cursor-pointer object-cover saturate-[1.08] contrast-[1.03] transition-transform duration-700 ease-out group-hover:scale-[1.06]"
           onError={(e) => {
             e.currentTarget.src = flavour.fallbackImage
           }}
@@ -50,11 +52,30 @@ function FlavourCard({ flavour }) {
         <span className="absolute left-4 top-4 rounded-full bg-milk/95 px-3 py-1 text-[11px] font-bold tracking-[0.18em] text-cocoa shadow-sm">
           {flavour.number}
         </span>
-        {flavour.tags[0] && (
-          <span className="absolute right-4 top-4 rounded-full bg-berry px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-sm">
-            {flavour.tags[0]}
-          </span>
-        )}
+
+        <div className="absolute right-4 top-4 flex items-center gap-2">
+          {flavour.tags[0] && (
+            <span className="rounded-full bg-berry px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-sm">
+              {flavour.tags[0]}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => toggleFavourite(flavour.id)}
+            aria-label={isFav ? `Remove ${flavour.name} from favourites` : `Save ${flavour.name} to favourites`}
+            className="grid h-8 w-8 place-items-center rounded-full bg-milk/95 text-cocoa shadow-sm transition-transform hover:scale-105"
+          >
+            <Heart size={15} className={isFav ? 'fill-berry text-berry' : 'text-cocoa/70'} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onQuickView?.(flavour)}
+          className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-milk/95 px-3 py-1.5 text-[11px] font-bold text-cocoa opacity-95 shadow-sm transition-all hover:bg-milk sm:opacity-0 sm:group-hover:opacity-100"
+        >
+          <Eye size={13} /> Quick View
+        </button>
       </div>
 
       <div className="flex flex-1 flex-col p-6 sm:p-7">
@@ -121,6 +142,173 @@ function FlavourCard({ flavour }) {
         </div>
       </div>
     </article>
+  )
+}
+
+function FlavourQuickViewModal({ flavour, onClose }) {
+  const { addItem, favourites, toggleFavourite } = useCart()
+  const [formatId, setFormatId] = useState('cup')
+  const [toppingId, setToppingId] = useState('')
+  const [added, setAdded] = useState(false)
+
+  useEffect(() => {
+    if (!flavour) return undefined
+    setFormatId('cup')
+    setToppingId('')
+    setAdded(false)
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [flavour, onClose])
+
+  if (!flavour) return null
+
+  const format = shopConfig.formats.find((f) => f.id === formatId) || shopConfig.formats[0]
+  const topping = shopConfig.toppings.find((t) => t.id === toppingId) || null
+  const totalPrice = flavour.price + format.priceDelta + (topping ? topping.price : 0)
+  const isFav = favourites.includes(flavour.id)
+
+  const handleAdd = () => {
+    addItem({
+      key: `${flavour.id}:${format.id}${topping ? `:${topping.id}` : ''}`,
+      name: flavour.name,
+      subtitle: `${format.label}${topping ? ` + ${topping.name}` : ''}`,
+      image: flavour.image,
+      unitPrice: totalPrice,
+    })
+    setAdded(true)
+    window.setTimeout(() => {
+      setAdded(false)
+      onClose()
+    }, 650)
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[95] grid place-items-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${flavour.name} details`}
+    >
+      <div className="fixed inset-0 bg-cocoa/45 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="relative z-10 grid w-full max-w-2xl overflow-hidden rounded-[2.25rem] border border-cocoa/10 bg-milk text-cocoa shadow-2xl md:grid-cols-[0.95fr_1.05fr]">
+        <div className={`relative aspect-square md:aspect-auto ${flavour.tint}`}>
+          <img
+            src={flavour.image}
+            alt={flavour.name}
+            className="h-full w-full object-cover"
+          />
+          <button
+            type="button"
+            onClick={() => toggleFavourite(flavour.id)}
+            aria-label="Toggle favourite"
+            className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-milk/95 shadow-sm"
+          >
+            <Heart size={18} className={isFav ? 'fill-berry text-berry' : 'text-cocoa/70'} />
+          </button>
+        </div>
+
+        <div className="flex flex-col justify-between p-6 sm:p-8">
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-berry">
+                  {flavour.profile}
+                </p>
+                <h3 className="mt-1 font-display text-3xl font-black">{flavour.name}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close quick view"
+                className="rounded-full p-2 text-cocoa/60 hover:bg-vanilla hover:text-cocoa"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="mt-3 text-sm leading-relaxed text-cocoa/80">{flavour.note}</p>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {flavour.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-vanilla px-3 py-1 text-[11px] font-bold text-cocoa"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <p className="mt-2.5 text-xs font-medium text-cocoa/60">Allergens: {flavour.allergens}</p>
+
+            <div className="mt-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cocoa/60">
+                1. Serving Size
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {shopConfig.formats.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFormatId(f.id)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      formatId === f.id
+                        ? 'bg-cocoa text-milk'
+                        : 'border border-cocoa/15 bg-vanilla/60 text-cocoa hover:bg-vanilla'
+                    }`}
+                  >
+                    {f.label} {f.priceDelta > 0 ? `(+${shopConfig.currency}${f.priceDelta})` : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cocoa/60">
+                2. Optional Topping
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {shopConfig.toppings.slice(0, 3).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setToppingId((prev) => (prev === t.id ? '' : t.id))}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                      toppingId === t.id
+                        ? 'bg-pistachio text-cocoa'
+                        : 'border border-cocoa/15 bg-milk text-cocoa/80 hover:bg-vanilla/50'
+                    }`}
+                  >
+                    {t.name} (+{shopConfig.currency}
+                    {t.price})
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between gap-4 border-t border-cocoa/10 pt-4">
+            <span className="font-display text-2xl font-black tabular-nums">
+              {shopConfig.currency}
+              {totalPrice}
+            </span>
+            <Button variant="soft" onClick={handleAdd} className="!px-5 !py-2.5 !text-sm">
+              {added ? (
+                <>
+                  <Check size={16} /> Added!
+                </>
+              ) : (
+                <>
+                  <Plus size={16} /> Add to Scoop Box
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -517,17 +705,30 @@ export default function FlavoursSection() {
   const gridRef = useRef(null)
   const [activeCategory, setActiveCategory] = useState('all')
   const [nutFreeOnly, setNutFreeOnly] = useState(false)
-  const { totalCount, openDrawer } = useCart()
+  const [favsOnly, setFavsOnly] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState('featured')
+  const [quickViewFlavour, setQuickViewFlavour] = useState(null)
+  const { totalCount, openDrawer, favourites } = useCart()
 
-  const filteredFlavours = useMemo(
-    () =>
-      flavours.filter((f) => {
-        const matchesCat = activeCategory === 'all' || f.category === activeCategory
-        const matchesNut = !nutFreeOnly || f.tags.includes('Nut-Free')
-        return matchesCat && matchesNut
-      }),
-    [activeCategory, nutFreeOnly]
-  )
+  const filteredFlavours = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const list = flavours.filter((f) => {
+      const matchesCat = activeCategory === 'all' || f.category === activeCategory
+      const matchesNut = !nutFreeOnly || f.tags.includes('Nut-Free')
+      const matchesFav = !favsOnly || favourites.includes(f.id)
+      const matchesQuery =
+        !q ||
+        f.name.toLowerCase().includes(q) ||
+        f.profile.toLowerCase().includes(q) ||
+        f.note.toLowerCase().includes(q)
+      return matchesCat && matchesNut && matchesFav && matchesQuery
+    })
+
+    if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price)
+    if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price)
+    return list
+  }, [activeCategory, favsOnly, favourites, nutFreeOnly, searchQuery, sortBy])
 
   useEffect(() => {
     const section = sectionRef.current
@@ -550,7 +751,15 @@ export default function FlavoursSection() {
   useEffect(() => {
     const raf = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(raf)
-  }, [activeCategory, nutFreeOnly])
+  }, [activeCategory, favsOnly, nutFreeOnly, searchQuery, sortBy])
+
+  const resetFilters = () => {
+    setActiveCategory('all')
+    setNutFreeOnly(false)
+    setFavsOnly(false)
+    setSearchQuery('')
+    setSortBy('featured')
+  }
 
   return (
     <section id="flavours" ref={sectionRef} className="section-y bg-milk">
@@ -576,7 +785,65 @@ export default function FlavoursSection() {
           </Button>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        {/* Search + Sort + Category + Dietary Controls */}
+        <div className="mt-10 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 sm:max-w-sm">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-cocoa/45"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search flavours, fruit, cocoa..."
+                aria-label="Search flavours"
+                className="w-full rounded-full border border-cocoa/15 bg-vanilla/40 py-2.5 pl-10 pr-4 text-sm placeholder:text-cocoa/45"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={favsOnly}
+                onClick={() => setFavsOnly((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-colors ${
+                  favsOnly
+                    ? 'bg-strawberry text-cocoa'
+                    : 'border border-cocoa/15 bg-milk text-cocoa/75 hover:bg-vanilla/60'
+                }`}
+              >
+                <Heart size={13} className={favsOnly ? 'fill-berry text-berry' : ''} />
+                Saved {favourites.length > 0 ? `(${favourites.length})` : ''}
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={nutFreeOnly}
+                onClick={() => setNutFreeOnly((v) => !v)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-colors ${
+                  nutFreeOnly
+                    ? 'bg-pistachio text-cocoa'
+                    : 'border border-cocoa/15 bg-milk text-cocoa/75 hover:bg-vanilla/60'
+                }`}
+              >
+                {nutFreeOnly ? '✓ Nut-Free Only' : 'Nut-Free Filter'}
+              </button>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort flavours"
+                className="rounded-full border border-cocoa/15 bg-milk px-4 py-2 text-xs font-semibold text-cocoa"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter flavours">
             {flavourCategories.map((cat) => (
               <button
@@ -595,31 +862,35 @@ export default function FlavoursSection() {
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            aria-pressed={nutFreeOnly}
-            onClick={() => setNutFreeOnly((v) => !v)}
-            className={`rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-colors ${
-              nutFreeOnly
-                ? 'bg-pistachio text-cocoa'
-                : 'border border-cocoa/15 bg-milk text-cocoa/75 hover:bg-vanilla/60'
-            }`}
-          >
-            {nutFreeOnly ? '✓ Nut-Free Only' : 'Nut-Free Filter'}
-          </button>
         </div>
 
-        <ul ref={gridRef} className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
-          {filteredFlavours.map((flavour) => (
-            <li key={flavour.id}>
-              <FlavourCard flavour={flavour} />
-            </li>
-          ))}
-        </ul>
+        {filteredFlavours.length === 0 ? (
+          <div className="mt-10 rounded-[2rem] border border-cocoa/10 bg-vanilla/45 p-10 text-center">
+            <p className="font-display text-2xl font-bold">No matching flavours found</p>
+            <p className="mt-1.5 text-sm text-cocoa/70">
+              Try clearing your search or saved-favourites filter to browse all six small-batch flavours.
+            </p>
+            <Button variant="outline" onClick={resetFilters} className="mt-5 !px-5 !py-2.5 !text-xs">
+              Reset Filters
+            </Button>
+          </div>
+        ) : (
+          <ul ref={gridRef} className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+            {filteredFlavours.map((flavour) => (
+              <li key={flavour.id}>
+                <FlavourCard flavour={flavour} onQuickView={setQuickViewFlavour} />
+              </li>
+            ))}
+          </ul>
+        )}
 
         <CustomScoopBuilder />
       </div>
+
+      <FlavourQuickViewModal
+        flavour={quickViewFlavour}
+        onClose={() => setQuickViewFlavour(null)}
+      />
     </section>
   )
 }

@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Instagram, Facebook, Twitter, Mail, Phone, MapPin, Check } from 'lucide-react'
+import { Instagram, Facebook, Twitter, Mail, Phone, MapPin, Check, MessageCircle } from 'lucide-react'
 import { shopConfig } from '../data/shopConfig.js'
+import { subscribeNewsletter } from '../utils/orderService.js'
 
 const nav = [
   { label: 'Home', href: '/' },
-  { label: 'Our Story', href: '/#story' },
-  { label: 'Scoop Menu', href: '/#flavours' },
-  { label: 'Events & Catering', href: '/#catering' },
-  { label: 'Visit Us', href: '/#visit' },
+  { label: 'Scoop Menu & Lab', href: '/menu' },
+  { label: 'Our Story & Craft', href: '/story' },
+  { label: 'Events & Catering', href: '/catering' },
+  { label: 'Visit Us', href: '/visit' },
+  { label: 'My Orders', href: '/orders' },
 ]
 
 const social = [
@@ -18,13 +20,20 @@ const social = [
 
 export default function Footer({ onNavigate }) {
   const [clubEmail, setClubEmail] = useState('')
+  const [joining, setJoining] = useState(false)
   const [joined, setJoined] = useState(false)
 
-  const handleJoin = (e) => {
+  const handleJoin = async (e) => {
     e.preventDefault()
-    if (!clubEmail.trim()) return
-    setJoined(true)
-    setClubEmail('')
+    if (!clubEmail.trim() || joining) return
+    setJoining(true)
+    try {
+      await subscribeNewsletter(clubEmail.trim())
+      setJoined(true)
+      setClubEmail('')
+    } finally {
+      setJoining(false)
+    }
   }
 
   return (
@@ -32,7 +41,13 @@ export default function Footer({ onNavigate }) {
       <div className="container-x grid gap-12 py-16 lg:grid-cols-[1.25fr_0.9fr_1fr_1.15fr]">
         <div>
           <div className="flex items-center gap-3">
-            <img src="/images/brand/logo-mark.svg" alt="" className="h-9 w-9 rounded-full bg-vanilla/95 p-1" />
+            <span className="grid h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-vanilla/25 bg-milk shadow-sm">
+              <img
+                src={shopConfig.logoImage}
+                alt="MELT & MELLOW logo"
+                className="h-full w-full object-cover"
+              />
+            </span>
             <p className="font-display text-3xl font-black tracking-tight">{shopConfig.brandName}</p>
           </div>
           <p className="mt-3 max-w-xs text-vanilla/75">{shopConfig.tagline}</p>
@@ -52,7 +67,7 @@ export default function Footer({ onNavigate }) {
         </div>
 
         <div>
-          <h3 className="font-sans text-lg font-semibold">Explore</h3>
+          <h3 className="font-sans text-lg font-semibold">Pages</h3>
           <ul className="mt-4 space-y-2.5 text-vanilla/80">
             {nav.map((l) => (
               <li key={l.href}>
@@ -81,6 +96,17 @@ export default function Footer({ onNavigate }) {
             </li>
             <li className="flex items-center gap-3">
               <Phone size={17} className="shrink-0" /> {shopConfig.phone}
+            </li>
+            <li className="flex items-center gap-3">
+              <MessageCircle size={17} className="shrink-0" />
+              <a
+                href={`https://wa.me/${shopConfig.whatsappNumber}`}
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-vanilla/35 underline-offset-4 hover:text-strawberry"
+              >
+                WhatsApp Order Desk
+              </a>
             </li>
             <li className="flex items-start gap-3">
               <MapPin size={17} className="mt-0.5 shrink-0" /> {shopConfig.addressLine1}

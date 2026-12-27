@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap, prefersReducedMotion } from '../animations/scrollAnimations.js'
+import { shopConfig } from '../data/shopConfig.js'
 
 function getCraftStatus(pct) {
   if (pct >= 80) return 'Drizzling warm fudge & berry glaze...'
@@ -127,109 +128,36 @@ export default function Preloader({ isReady, frameProgress = 0, onComplete }) {
       />
 
       <div className="relative z-10 flex w-full max-w-sm flex-col items-center text-center">
-        {/* Interactive Multi-Scoop Animated Cone Icon */}
-        <div className="relative mb-4 grid h-40 w-36 place-items-center">
-          {/* Playful celebratory sprinkles orbiting top */}
+        {/* Brand Logo Picture Centerpiece with Animated Sprinkles */}
+        <div className="relative mb-5 grid h-36 w-36 place-items-center sm:h-40 sm:w-40">
           <span
             aria-hidden="true"
-            className={`absolute left-3 top-5 h-2 w-2 rounded-full bg-berry transition-all duration-500 ${
-              scoop2Visible ? 'scale-100 opacity-90' : 'scale-0 opacity-0'
+            className={`absolute -left-2 top-3 h-2.5 w-2.5 rounded-full bg-berry transition-all duration-500 ${
+              scoop1Visible ? 'scale-100 opacity-90' : 'scale-0 opacity-0'
             }`}
           />
           <span
             aria-hidden="true"
-            className={`absolute right-4 top-8 h-2.5 w-1 rotate-45 rounded-full bg-pistachio transition-all duration-500 ${
+            className={`absolute -right-2 top-6 h-3 w-1.5 rotate-45 rounded-full bg-pistachio transition-all duration-500 ${
+              scoop2Visible ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+            }`}
+          />
+          <span
+            aria-hidden="true"
+            className={`absolute bottom-4 -left-3 h-2.5 w-1.5 -rotate-45 rounded-full bg-mango transition-all duration-500 ${
               scoop3Visible ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
             }`}
           />
-          <span
-            aria-hidden="true"
-            className={`absolute left-6 top-14 h-2 w-1 -rotate-45 rounded-full bg-mango transition-all duration-500 ${
-              scoop3Visible ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
-            }`}
-          />
-
-          <svg viewBox="0 0 140 168" className="h-full w-full overflow-visible" aria-hidden="true">
-            <defs>
-              <linearGradient id="plConeGrad" x1="0" y1="0" x2="1" y2="0.2">
-                <stop offset="0%" stopColor="#F6CF96" />
-                <stop offset="55%" stopColor="#E3AC67" />
-                <stop offset="100%" stopColor="#C1813E" />
-              </linearGradient>
-              <pattern id="plWaffle" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-                <path d="M 0 6 H 12 M 6 0 V 12" stroke="#AD6E2F" strokeWidth="1.3" opacity="0.48" />
-              </pattern>
-              <clipPath id="plConeClip">
-                <path d="M 38 96 Q 70 105 102 96 L 73 160 Q 70 165 67 160 Z" />
-              </clipPath>
-            </defs>
-
-            {/* Stage 3 Top Scoop: Pistachio + glossy Hot Fudge + Berry crown */}
-            <g
-              style={{
-                transformOrigin: '70px 44px',
-                transform: scoop3Visible ? 'translateY(0px) scale(1)' : 'translateY(-22px) scale(0.55)',
-                opacity: scoop3Visible ? 1 : 0,
-                transition: 'transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 220ms ease-out',
-              }}
-            >
-              <circle cx="70" cy="44" r="21" fill="#B8E08E" />
-              <circle cx="62" cy="36" r="5" fill="#DBF2BF" opacity="0.7" />
-              {/* Glossy hot fudge drizzle crown */}
-              <path
-                d="M 52 36 Q 70 18 88 36 Q 90 45 84 46 Q 79 44 77 52 Q 73 53 71 46 Q 66 44 63 51 Q 59 50 58 43 Q 53 42 52 36 Z"
-                fill="#492C26"
-              />
-              {/* Ruby berry crown */}
-              <circle cx="70" cy="22" r="6.5" fill="#F2557E" />
-              <circle cx="68" cy="20" r="2" fill="#FFB5C5" />
-            </g>
-
-            {/* Stage 2 Mid Scoop: Vanilla / Mango cream */}
-            <g
-              style={{
-                transformOrigin: '70px 67px',
-                transform: scoop2Visible ? 'translateY(0px) scale(1)' : 'translateY(-20px) scale(0.65)',
-                opacity: scoop2Visible ? 1 : 0,
-                transition: 'transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 220ms ease-out',
-              }}
-            >
-              <circle cx="70" cy="67" r="24" fill="#FFE8B6" />
-              <ellipse cx="62" cy="59" rx="7" ry="4" fill="#FFFBF2" opacity="0.75" />
-              <circle cx="57" cy="70" r="1.2" fill="#8C6B54" opacity="0.45" />
-              <circle cx="79" cy="68" r="1.1" fill="#8C6B54" opacity="0.45" />
-              <circle cx="71" cy="74" r="1.1" fill="#8C6B54" opacity="0.45" />
-            </g>
-
-            {/* Stage 1 Base Scoop: Strawberry pink swirl seated in cone */}
-            <g
-              style={{
-                transformOrigin: '70px 92px',
-                transform: scoop1Visible ? 'translateY(0px) scale(1)' : 'translateY(-16px) scale(0.75)',
-                opacity: scoop1Visible ? 1 : 0,
-                transition: 'transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease-out',
-              }}
-            >
-              <circle cx="70" cy="90" r="26.5" fill="#FFA8BC" />
-              <circle cx="51" cy="96" r="7.5" fill="#FFA8BC" />
-              <circle cx="89" cy="96" r="7.5" fill="#FFA8BC" />
-              <ellipse cx="60" cy="80" rx="8" ry="4.5" fill="#FFD6DF" opacity="0.75" />
-            </g>
-
-            {/* Waffle Cone */}
-            <path d="M 38 96 Q 70 105 102 96 L 73 160 Q 70 165 67 160 Z" fill="url(#plConeGrad)" />
-            <rect x="34" y="92" width="72" height="75" fill="url(#plWaffle)" clipPath="url(#plConeClip)" />
-            <path
-              d="M 38 96 Q 70 105 102 96"
-              fill="none"
-              stroke="#FADCB0"
-              strokeWidth="4"
-              strokeLinecap="round"
+          <div className="h-32 w-32 overflow-hidden rounded-[2rem] border-2 border-white bg-milk shadow-[0_22px_45px_-16px_rgba(242,85,126,0.45)] sm:h-36 sm:w-36">
+            <img
+              src={shopConfig.logoImage}
+              alt="MELT & MELLOW logo"
+              className="h-full w-full object-cover"
             />
-          </svg>
+          </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-berry/20 bg-white/80 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-berry shadow-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-berry/20 bg-white/85 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-berry shadow-sm">
           Small-Batch Creamery
         </span>
 

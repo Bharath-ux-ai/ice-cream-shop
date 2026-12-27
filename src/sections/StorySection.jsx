@@ -8,7 +8,7 @@ import {
   createScrollReveal,
 } from '../animations/scrollAnimations.js'
 
-export default function StorySection() {
+export default function StorySection({ onNavigate }) {
   const sectionRef = useRef(null)
   const imageWrapRef = useRef(null)
   const imageRef = useRef(null)
@@ -63,7 +63,16 @@ export default function StorySection() {
             No rush, no shortcuts. Just good ingredients and the kind of joy that makes you slow down.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button href="#flavours" variant="soft">
+            <Button
+              href="#flavours"
+              variant="soft"
+              onClick={(e) => {
+                if (!document.querySelector('#flavours') && onNavigate) {
+                  e.preventDefault()
+                  onNavigate('/menu')
+                }
+              }}
+            >
               Meet the flavours
             </Button>
             <Button href="#ingredients" variant="outline">

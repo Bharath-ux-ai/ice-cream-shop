@@ -7,13 +7,30 @@ export const shopConfig = {
   tagline: 'Happiness, One Scoop at a Time.',
   currency: '₹',
 
-  // Business contact placeholders — replace with real shop details before launch
-  phone: '+91 98765 43210',
-  whatsappNumber: '919876543210', // Digits only with country code for wa.me links
+  // Business contact details
+  phone: '+91 93453 64017',
+  whatsappNumber: '919345364017', // Digits only with country code for wa.me links
   email: 'hello@meltandmellow.com',
   addressLine1: '18 Pastel Lane, Creamery Square',
   addressLine2: 'Downtown · Open Daily for Scoops & Tubs',
   mapsUrl: 'https://maps.google.com/?q=Ice+Cream+Shop',
+  logoImage: '/images/brand/logo.jpg',
+
+  delivery: {
+    fee: 45,
+    freeAbove: 600,
+  },
+
+  promoCodes: {
+    SCOOP10: { type: 'percent', value: 10, minSubtotal: 200, label: '10% Off Your Scoop Box' },
+    SWEET50: { type: 'flat', value: 50, minSubtotal: 400, label: '₹50 Off Orders ₹400+' },
+    FIRSTCONE: { type: 'flat', value: 40, minSubtotal: 150, label: '₹40 Free Waffle Cone Upgrade' },
+  },
+
+  paymentMethods: [
+    { id: 'upi', label: 'UPI / GPay / PhonePe' },
+    { id: 'cod', label: 'Cash on Pickup / Delivery' },
+  ],
 
   hours: {
     openHour: 11, // 11:00 AM

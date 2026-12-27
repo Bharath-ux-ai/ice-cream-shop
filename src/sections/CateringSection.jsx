@@ -4,6 +4,7 @@ import SectionHeading from '../components/SectionHeading.jsx'
 import Button from '../components/Button.jsx'
 import { shopConfig } from '../data/shopConfig.js'
 import { gsap, createScrollReveal } from '../animations/scrollAnimations.js'
+import { submitCateringInquiry } from '../utils/orderService.js'
 
 export default function CateringSection() {
   const sectionRef = useRef(null)
@@ -15,7 +16,8 @@ export default function CateringSection() {
   const [eventDate, setEventDate] = useState('')
   const [guests, setGuests] = useState('50')
   const [notes, setNotes] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submittedRecord, setSubmittedRecord] = useState(null)
 
   useEffect(() => {
     const section = sectionRef.current
@@ -34,9 +36,24 @@ export default function CateringSection() {
     return () => ctx.revert()
   }, [])
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setSubmitted(true)
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      const record = await submitCateringInquiry({
+        packageName: selectedPkg,
+        name,
+        contact,
+        eventDate,
+        guests,
+        notes,
+      })
+      setSubmittedRecord(record)
+      window.dispatchEvent(new CustomEvent('mm-orders-updated'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleWhatsAppQuote = () => {
@@ -125,7 +142,7 @@ export default function CateringSection() {
                     className="mt-7 w-full !bg-opacity-100"
                     onClick={() => {
                       setSelectedPkg(pkg.name)
-                      setSubmitted(false)
+                      setSubmittedRecord(null)
                     }}
                   >
                     {active ? 'Selected for Inquiry' : 'Choose Package'}
@@ -138,10 +155,13 @@ export default function CateringSection() {
 
         {/* Quick Booking / Quote Form */}
         <div className="mt-12 rounded-[2.25rem] border border-cocoa/10 bg-milk p-7 sm:p-10">
-          {submitted ? (
+          {submittedRecord ? (
             <div className="flex flex-col items-center py-6 text-center">
               <CheckCircle2 size={42} className="text-cocoa" />
-              <h3 className="mt-3 text-2xl font-black">Catering Inquiry Received!</h3>
+              <p className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-cocoa/55">
+                Inquiry #{submittedRecord.id}
+              </p>
+              <h3 className="mt-1 text-2xl font-black">Catering Inquiry Received!</h3>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-cocoa/75">
                 Thanks {name || 'there'}! We saved your request for <strong>{selectedPkg}</strong> (
                 {guests} guests). Our event team will confirm flavour availability shortly.
@@ -150,7 +170,7 @@ export default function CateringSection() {
                 <Button onClick={handleWhatsAppQuote}>
                   <MessageCircle size={17} /> Send Directly on WhatsApp
                 </Button>
-                <Button variant="outline" onClick={() => setSubmitted(false)}>
+                <Button variant="outline" onClick={() => setSubmittedRecord(null)}>
                   Edit Request
                 </Button>
               </div>
@@ -210,8 +230,8 @@ export default function CateringSection() {
                   className="w-full rounded-xl border border-cocoa/15 bg-vanilla/45 px-4 py-3 text-sm placeholder:text-cocoa/45"
                 />
                 <div className="flex flex-wrap gap-3">
-                  <Button type="submit" className="flex-1">
-                    Request Event Quote
+                  <Button type="submit" disabled={submitting} className="flex-1">
+                    {submitting ? 'Saving Request...' : 'Request Event Quote'}
                   </Button>
                   <Button type="button" variant="outline" onClick={handleWhatsAppQuote}>
                     <MessageCircle size={17} /> WhatsApp

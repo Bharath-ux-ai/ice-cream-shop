@@ -4,6 +4,7 @@ import Footer from './components/Footer.jsx'
 import Preloader from './components/Preloader.jsx'
 import ScrollProgress from './components/ScrollProgress.jsx'
 import OrderDrawer from './components/OrderDrawer.jsx'
+import FloatingCartBar from './components/FloatingCartBar.jsx'
 import { CartProvider } from './context/CartContext.jsx'
 import HeroSection from './sections/HeroSection.jsx'
 import StorySection from './sections/StorySection.jsx'
@@ -12,6 +13,11 @@ import FlavoursSection from './sections/FlavoursSection.jsx'
 import ExperienceSection from './sections/ExperienceSection.jsx'
 import CateringSection from './sections/CateringSection.jsx'
 import ContactSection from './sections/ContactSection.jsx'
+import MenuPage from './pages/MenuPage.jsx'
+import StoryPage from './pages/StoryPage.jsx'
+import CateringPage from './pages/CateringPage.jsx'
+import VisitPage from './pages/VisitPage.jsx'
+import OrdersPage from './pages/OrdersPage.jsx'
 import { ScrollTrigger, initSmoothScroll } from './animations/scrollAnimations.js'
 
 class PageErrorBoundary extends Component {
@@ -43,8 +49,20 @@ class PageErrorBoundary extends Component {
   }
 }
 
-function normalizePath() {
-  return '/'
+const VALID_ROUTES = new Set(['/', '/menu', '/story', '/catering', '/visit', '/orders'])
+
+const ROUTE_TITLES = {
+  '/': 'MELT & MELLOW | Happiness, One Scoop at a Time',
+  '/menu': 'Menu & Scoop Lab | MELT & MELLOW',
+  '/story': 'Our Story & Craft | MELT & MELLOW',
+  '/catering': 'Events & Catering | MELT & MELLOW',
+  '/visit': 'Visit Our Parlour | MELT & MELLOW',
+  '/orders': 'Saved Orders & Receipts | MELT & MELLOW',
+}
+
+function normalizePath(rawPath = '/') {
+  const clean = String(rawPath).split('?')[0].replace(/\/+$/, '').toLowerCase() || '/'
+  return VALID_ROUTES.has(clean) ? clean : '/'
 }
 
 export default function App() {
@@ -52,11 +70,23 @@ export default function App() {
     if (typeof window === 'undefined') return '/'
     return normalizePath(window.location.pathname)
   })
-  const [heroReady, setHeroReady] = useState(false)
-  const [heroProgress, setHeroProgress] = useState(0)
+  const [heroReady, setHeroReady] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return normalizePath(window.location.pathname) !== '/'
+  })
+  const [heroProgress, setHeroProgress] = useState(() => {
+    if (typeof window === 'undefined') return 0
+    return normalizePath(window.location.pathname) !== '/' ? 1 : 0
+  })
   const preloaderDoneRef = useRef(false)
   const lenisRef = useRef(null)
   const pendingHashRef = useRef('')
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = ROUTE_TITLES[route] || ROUTE_TITLES['/']
+    }
+  }, [route])
 
   useEffect(() => {
     const { lenis, destroy } = initSmoothScroll()
@@ -184,6 +214,37 @@ export default function App() {
     preloaderDoneRef.current = true
   }, [])
 
+  const renderPage = () => {
+    switch (route) {
+      case '/menu':
+        return <MenuPage onNavigate={navigate} />
+      case '/story':
+        return <StoryPage onNavigate={navigate} />
+      case '/catering':
+        return <CateringPage onNavigate={navigate} />
+      case '/visit':
+        return <VisitPage onNavigate={navigate} />
+      case '/orders':
+        return <OrdersPage onNavigate={navigate} />
+      case '/':
+      default:
+        return (
+          <>
+            <HeroSection
+              onFirstFrame={handleFirstFrame}
+              onProgress={handleHeroProgress}
+            />
+            <StorySection onNavigate={navigate} />
+            <IngredientsSection />
+            <FlavoursSection />
+            <ExperienceSection onNavigate={navigate} />
+            <CateringSection />
+            <ContactSection />
+          </>
+        )
+    }
+  }
+
   return (
     <CartProvider>
       <Preloader
@@ -194,18 +255,10 @@ export default function App() {
       <ScrollProgress key={route} />
       <Navbar route={route} onNavigate={navigate} />
       <OrderDrawer onNavigate={navigate} />
+      <FloatingCartBar />
       <main>
         <PageErrorBoundary key={route}>
-          <HeroSection
-            onFirstFrame={handleFirstFrame}
-            onProgress={handleHeroProgress}
-          />
-          <StorySection />
-          <IngredientsSection />
-          <FlavoursSection />
-          <ExperienceSection onNavigate={navigate} />
-          <CateringSection />
-          <ContactSection />
+          {renderPage()}
         </PageErrorBoundary>
       </main>
       <Footer onNavigate={navigate} />
